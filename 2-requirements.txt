@@ -1,2 +1,0 @@
-# No third-party dependencies.
-# The tool and its tests run on the Python 3.10+ standard library.
