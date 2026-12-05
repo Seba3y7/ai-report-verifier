@@ -1,0 +1,168 @@
+{
+  "ok": true,
+  "numbers_checked": 16,
+  "numbers_matched": 16,
+  "findings": [],
+  "metrics": [
+    {
+      "key": "total_revenue",
+      "label": "Total revenue",
+      "value": 2286.0,
+      "display": "$2,286.00",
+      "kind": "currency",
+      "required": true
+    },
+    {
+      "key": "order_count",
+      "label": "Completed orders",
+      "value": 38.0,
+      "display": "38",
+      "kind": "count",
+      "required": true
+    },
+    {
+      "key": "units_sold",
+      "label": "Units sold",
+      "value": 100.0,
+      "display": "100",
+      "kind": "count",
+      "required": true
+    },
+    {
+      "key": "average_order_value",
+      "label": "Average order value",
+      "value": 60.16,
+      "display": "$60.16",
+      "kind": "currency",
+      "required": true
+    },
+    {
+      "key": "refunded_revenue",
+      "label": "Refunded revenue",
+      "value": 412.5,
+      "display": "$412.50",
+      "kind": "currency",
+      "required": true
+    },
+    {
+      "key": "refunded_orders",
+      "label": "Refunded orders",
+      "value": 8.0,
+      "display": "8",
+      "kind": "count",
+      "required": true
+    },
+    {
+      "key": "best_region",
+      "label": "Highest-revenue region",
+      "value": null,
+      "display": "Giza",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "key": "best_region_revenue",
+      "label": "Revenue in the highest-revenue region",
+      "value": 754.0,
+      "display": "$754.00",
+      "kind": "currency",
+      "required": true
+    },
+    {
+      "key": "best_region_share",
+      "label": "Share of revenue from the highest-revenue region",
+      "value": 33.0,
+      "display": "33.0%",
+      "kind": "percent",
+      "required": true
+    },
+    {
+      "key": "top_product",
+      "label": "Highest-revenue product",
+      "value": null,
+      "display": "Sahara Desk Mat",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "key": "top_product_revenue",
+      "label": "Revenue from the highest-revenue product",
+      "value": 729.0,
+      "display": "$729.00",
+      "kind": "currency",
+      "required": true
+    },
+    {
+      "key": "latest_month",
+      "label": "Latest month in the data",
+      "value": null,
+      "display": "2026-11",
+      "kind": "text",
+      "required": true
+    },
+    {
+      "key": "previous_month",
+      "label": "Previous month in the data",
+      "value": null,
+      "display": "2026-10",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "key": "latest_month_revenue",
+      "label": "Revenue in 2026-11",
+      "value": 1359.0,
+      "display": "$1,359.00",
+      "kind": "currency",
+      "required": true
+    },
+    {
+      "key": "previous_month_revenue",
+      "label": "Revenue in 2026-10",
+      "value": 927.0,
+      "display": "$927.00",
+      "kind": "currency",
+      "required": true
+    },
+    {
+      "key": "month_over_month_growth",
+      "label": "Month-over-month revenue change, 2026-10 to 2026-11",
+      "value": 46.6,
+      "display": "46.6%",
+      "kind": "percent",
+      "required": true
+    },
+    {
+      "key": "revenue_alexandria",
+      "label": "Revenue in Alexandria",
+      "value": 362.0,
+      "display": "$362.00",
+      "kind": "currency",
+      "required": false
+    },
+    {
+      "key": "revenue_cairo",
+      "label": "Revenue in Cairo",
+      "value": 613.5,
+      "display": "$613.50",
+      "kind": "currency",
+      "required": false
+    },
+    {
+      "key": "revenue_giza",
+      "label": "Revenue in Giza",
+      "value": 754.0,
+      "display": "$754.00",
+      "kind": "currency",
+      "required": false
+    },
+    {
+      "key": "revenue_mansoura",
+      "label": "Revenue in Mansoura",
+      "value": 556.5,
+      "display": "$556.50",
+      "kind": "currency",
+      "required": false
+    }
+  ]
+}
