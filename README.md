@@ -1,172 +1,95 @@
 # ai-report-verifier
 
-A small Python tool that turns a sales CSV into a written report, then checks every
-number in that report against the figures computed from the data. Numbers that do not
-match are flagged, and by default the report is blocked instead of published.
+A Python tool that makes a short sales report from a CSV file and then checks every number in the report against the data.
 
-It exists because an LLM writing a report will occasionally produce a figure that was
-never in the data. Computing the figures separately and verifying the prose against
-them catches that before a reader does.
+I made it because an AI model that writes a report can sometimes put in a number that is not in the data. So the numbers are calculated by normal code first, and the text is checked against them after.
 
 ## How it works
 
-```
-CSV  ->  compute.py  ->  metrics (the only source of figures)
-                            |
-                            v
-                         llm.py  ->  report text
-                            |
-                            v
-                       verify.py  ->  pass, or a list of findings
-```
+1. `compute.py` reads the CSV and calculates the numbers: total revenue, orders, units, average order value, revenue by region and product, refunds, and the change from one month to the next.
+2. `llm.py` writes the report text. By default it uses a fixed template, so no API key is needed. If you set an OpenAI key it can use an OpenAI-compatible model instead.
+3. `verify.py` finds every number in the text and compares it with the calculated ones.
 
-1. `compute.py` reads the CSV and calculates the metrics: total revenue, completed
-   orders, units sold, average order value, revenue by region and product, the
-   leading region and product, refunds, and month-over-month revenue change.
-2. `llm.py` writes the narrative. The default writer is a deterministic template
-   that needs no API key. An OpenAI-compatible writer is available when a key is set.
-3. `verify.py` extracts every number from the narrative and matches it against the
-   computed metrics, then reports what it found.
+The check looks for three things:
 
-### What the verification layer checks
+- a number in the text that does not match any calculated number (allowed difference is 0.5%, counts must match exactly)
+- a required number that is missing from the report, like the refund total
+- a sentence that says revenue went up when the data says it went down, or the opposite
 
-- **Unsupported numbers.** Every number in the text must match a computed figure
-  within 0.5% (counts must match exactly). Anything else is reported with the
-  surrounding text.
-- **Missing figures.** Each required metric has to appear in the report, so the tool
-  also catches a report that quietly leaves out the refund total.
-- **Direction.** If the computed month-over-month change is negative, a sentence that
-  says revenue increased is flagged, and the reverse.
+If the check fails, the report is not saved as a normal report. The draft is saved next to the output file with `.rejected` in the name (for example `report.rejected.md`) and the program exits with status 1. Use `--on-mismatch flag` to save it anyway.
 
-Dates and month labels (`2026-11`) are not treated as claims, and neither are list
-markers (`1.`), so formatting does not produce false positives.
+## Run it
 
-The report is written only when verification passes. On a failure the draft is saved
-as `report.rejected.md` and the command exits with status 1, so it can sit in a script
-or a CI job. `--on-mismatch flag` writes the report anyway.
-
-## Quick start
-
-Python 3.10 or newer. No third-party packages.
-
-```bash
-python3 -m report_verifier run \
-  --data data/regional_sales_2026.csv \
-  --out reports/sample_report.md \
-  --verification reports/sample_verification.json
-```
-
-Output on the sample data:
+You need Python 3.10 or newer. There is nothing to install.
 
 ```
-writer: offline-template
-Verification PASSED: 16/16 numbers matched a computed figure.
-No unsupported numbers, missing figures or direction mismatches.
-report: reports/sample_report.md
-verification: reports/sample_verification.json
+python3 -m report_verifier run --data data/regional_sales_2026.csv --out reports/sample_report.md --verification reports/sample_verification.json
 ```
+
+On the sample data it prints `Verification PASSED: 16/16 numbers matched a computed figure.`
 
 Check a report that already exists:
 
-```bash
+```
 python3 -m report_verifier verify --data data/regional_sales_2026.csv --report reports/sample_report.md
 ```
 
-Print the computed metrics as JSON:
+Print the calculated numbers as JSON:
 
-```bash
+```
 python3 -m report_verifier metrics --data data/regional_sales_2026.csv
 ```
 
-### Seeing it fail
+## See it fail
 
-`examples/tampered_report.md` is the sample report with one figure changed, the trend
-direction flipped, and the refunds section removed:
+`examples/tampered_report.md` is the sample report with one revenue number changed, the trend direction flipped to "decrease", and the refunds section removed. Run:
 
 ```
-$ python3 -m report_verifier verify --data data/regional_sales_2026.csv \
-    --report examples/tampered_report.md
-Verification FAILED: 13/14 numbers matched a computed figure.
-- [unsupported_number] $2,486.00 does not match any computed figure
-  context: ...Completed orders brought in $2,486.00 of revenue across 38 orders...
-- [missing_metric] required figure not mentioned: Total revenue ($2,286.00)
-- [missing_metric] required figure not mentioned: Refunded revenue ($412.50)
-- [missing_metric] required figure not mentioned: Refunded orders (8)
-- [direction_mismatch] prose says revenue fell but the computed change is 46.6%
-  context: ...Revenue in 2026-11 was $1,359.00, a decrease of 46.6% on $927.00 in 2026-10....
+python3 -m report_verifier verify --data data/regional_sales_2026.csv --report examples/tampered_report.md
 ```
 
-Exit status is 1.
+It prints `Verification FAILED: 13/14 numbers matched a computed figure.` and lists the wrong number, the missing refund numbers and the direction mistake.
 
-## Using a real LLM
+## Using a real model
 
-```bash
-export OPENAI_API_KEY=...
-python3 -m report_verifier run --data data/regional_sales_2026.csv \
-  --provider openai --model gpt-4o-mini --out reports/llm_report.md
+```
+export OPENAI_API_KEY=your-key
+python3 -m report_verifier run --data data/regional_sales_2026.csv --provider openai --model gpt-4o-mini --out reports/llm_report.md
 ```
 
-`OPENAI_MODEL` and `OPENAI_BASE_URL` are also read from the environment, so any
-OpenAI-compatible endpoint works. The model is given the metrics and told not to
-calculate or add figures; its output goes through exactly the same verification as the
-offline writer. If it invents a number, the run fails and the draft is written as
-`reports/llm_report.rejected.md`.
+The model gets the numbers and is told not to add its own. Its text goes through the same check. I did not test this part with a real key, only the template writer is covered by the tests.
 
-The offline writer is the one covered by the committed tests and the one that produced
-`reports/sample_report.md`. The remote writer's request and response handling is not
-exercised by the test suite, because that would need a key and network access.
+## Data
 
-## Data format
+The CSV needs these columns: `order_id`, `order_date` (YYYY-MM-DD), `region`, `product`, `units`, `unit_price_usd`, `refunded` (1, true or yes for a refunded order).
 
-A CSV with these columns:
-
-| column | meaning |
-| --- | --- |
-| `order_id` | order identifier, used to count orders |
-| `order_date` | `YYYY-MM-DD` |
-| `region` | sales region |
-| `product` | product name |
-| `units` | positive integer |
-| `unit_price_usd` | number, list price per unit |
-| `refunded` | `1`/`true`/`yes` for a refunded order |
-
-Refunded orders are excluded from revenue, order count and units, and reported
-separately. `data/regional_sales_2026.csv` is a synthetic sample of 46 orders across
-two months, used to exercise the tool. It is not real sales data.
+Refunded orders are left out of revenue, orders and units, and counted on their own. `data/regional_sales_2026.csv` is made-up data with 46 orders over two months. It is not real sales.
 
 ## Tests
 
-```bash
+```
 python3 -m unittest discover -s tests -v
 ```
 
-21 tests cover the metric calculations, CSV validation, number extraction, the
-tolerance boundary, missing-figure and direction checks, and the block/flag behaviour.
+There are 21 tests.
 
-## Layout
+## Limits
+
+- The check only proves that a number exists in the data. It cannot tell if the sentence around the number makes sense, or if the right number is used for the wrong thing.
+- The up/down check is based on keywords and only looks at the sentence with the change number.
+- It only works for this one kind of CSV (orders with units, price, region and product).
+
+## Files
 
 ```
 report_verifier/
-  compute.py    metric calculation and CSV loading
-  llm.py        offline template writer and OpenAI-compatible writer
-  generate.py   pipeline and output writing
-  verify.py     number extraction and verification
-  cli.py        command line interface
-data/           sample dataset
-reports/        generated sample report and its verification JSON
-examples/       a tampered report used to demonstrate a failure
-tests/          unittest suite
+  compute.py    calculates the numbers
+  llm.py        template writer and OpenAI writer
+  generate.py   runs everything and saves the files
+  verify.py     finds numbers in the text and checks them
+  cli.py        command line options
+data/           sample CSV
+reports/        sample report and its verification file
+examples/       the tampered report
+tests/          unit tests
 ```
-
-## Limitations
-
-- Verification is mechanical. It proves that every number in the text exists in the
-  computed metrics; it cannot judge whether the sentences around those numbers make
-  sense, and it cannot catch a claim that cites the right figure for the wrong thing.
-- A figure repeated in the wrong place still passes, because matching is per number
-  rather than per claim.
-- The direction check is keyword-based and only looks at sentences containing the
-  growth figure.
-- Tolerance is fixed at 0.5% for money and percentages, exact for counts.
-- One dataset shape only: orders with units, price, region and product. Adding another
-  report type means adding metrics in `compute.py` and a writer in `llm.py`.
